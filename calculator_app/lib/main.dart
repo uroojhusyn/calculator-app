@@ -1,121 +1,228 @@
 import 'package:flutter/material.dart';
 
+// App yahan se shuru hoti hai
 void main() {
-  runApp(const MyApp());
+  runApp(const CalculatorApp());
 }
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+// Poori app ka main widget (Material 3 theme ke sath)
+class CalculatorApp extends StatelessWidget {
+  const CalculatorApp({super.key});
 
-  // This widget is the root of your application.
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Flutter Demo',
+      debugShowCheckedModeBanner: false,
+      title: 'Simple Calculator',
+      // Material 3 design aur jamni (deepPurple) color theme
       theme: ThemeData(
-        // This is the theme of your application.
-        //
-        // TRY THIS: Try running your application with "flutter run". You'll see
-        // the application has a purple toolbar. Then, without quitting the app,
-        // try changing the seedColor in the colorScheme below to Colors.green
-        // and then invoke "hot reload" (save your changes or press the "hot
-        // reload" button in a Flutter-supported IDE, or press "r" if you used
-        // the command line to start the app).
-        //
-        // Notice that the counter didn't reset back to zero; the application
-        // state is not lost during the reload. To reset the state, use hot
-        // restart instead.
-        //
-        // This works for code too, not just values: Most code changes can be
-        // tested with just a hot reload.
-        colorScheme: .fromSeed(seedColor: Colors.deepPurple),
+        useMaterial3: true,
+        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
       ),
-      home: const MyHomePage(title: 'Flutter Demo Home Page'),
+      home: const CalculatorScreen(),
     );
   }
 }
 
-class MyHomePage extends StatefulWidget {
-  const MyHomePage({super.key, required this.title});
-
-  // This widget is the home page of your application. It is stateful, meaning
-  // that it has a State object (defined below) that contains fields that affect
-  // how it looks.
-
-  // This class is the configuration for the state. It holds the values (in this
-  // case the title) provided by the parent (in this case the App widget) and
-  // used by the build method of the State. Fields in a Widget subclass are
-  // always marked "final".
-
-  final String title;
+// Calculator ki main screen (StatefulWidget kyunki screen ka text badalta rahega)
+class CalculatorScreen extends StatefulWidget {
+  const CalculatorScreen({super.key});
 
   @override
-  State<MyHomePage> createState() => _MyHomePageState();
+  State<CalculatorScreen> createState() => _CalculatorScreenState();
 }
 
-class _MyHomePageState extends State<MyHomePage> {
-  int _counter = 0;
+class _CalculatorScreenState extends State<CalculatorScreen> {
+  // Display par nazar aane wala text (shuru me '0' hoga)
+  String _displayText = '0';
 
-  void _incrementCounter() {
+  // Button dabane par chalne wala function
+  // Abhi sirf button ka number ya symbol display par dikhaya ja raha hai (calculation baad me hogi)
+  void _onButtonPressed(String value) {
     setState(() {
-      // This call to setState tells the Flutter framework that something has
-      // changed in this State, which causes it to rerun the build method below
-      // so that the display can reflect the updated values. If we changed
-      // _counter without calling setState(), then the build method would not be
-      // called again, and so nothing would appear to happen.
-      _counter++;
+      if (value == 'C') {
+        // 'C' dabane par display wapas '0' ho jayega
+        _displayText = '0';
+      } else if (_displayText == '0' && value != '.') {
+        // Agar screen par sirf '0' hai to uski jagah naya button dikhao
+        _displayText = value;
+      } else {
+        // Warna purane text ke aage naya number ya symbol jod do
+        _displayText += value;
+      }
     });
+  }
+
+  // Har button ko ek jaisa gol konon wala design dene ke liye helper function
+  Widget _buildButton(
+    String label, {
+    Color? backgroundColor,
+    Color? textColor,
+  }) {
+    return Expanded(
+      child: Padding(
+        padding: const EdgeInsets.all(6.0),
+        child: SizedBox.expand(
+          child: ElevatedButton(
+            onPressed: () => _onButtonPressed(label),
+            style: ElevatedButton.styleFrom(
+              // Button ka background color (agar alag na diya ho to halka grey)
+              backgroundColor:
+                  backgroundColor ??
+                  Theme.of(context).colorScheme.surfaceContainerHighest,
+              // Button ke text ka color
+              foregroundColor:
+                  textColor ?? Theme.of(context).colorScheme.onSurface,
+              // Gol kone (rounded corners)
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+              ),
+              elevation: 1,
+            ),
+            child: Text(
+              label,
+              style: const TextStyle(
+                fontSize: 26,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    // This method is rerun every time setState is called, for instance as done
-    // by the _incrementCounter method above.
-    //
-    // The Flutter framework has been optimized to make rerunning build methods
-    // fast, so that you can just rebuild anything that needs updating rather
-    // than having to individually change instances of widgets.
+    // Operators ke liye jamni (purple) rang aur 'C' ke liye red rang
+    const Color operatorColor = Colors.deepPurple;
+    const Color clearColor = Colors.red;
+
     return Scaffold(
-      appBar: AppBar(
-        // TRY THIS: Try changing the color here to a specific color (to
-        // Colors.amber, perhaps?) and trigger a hot reload to see the AppBar
-        // change color while the other colors stay the same.
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        // Here we take the value from the MyHomePage object that was created by
-        // the App.build method, and use it to set our appbar title.
-        title: Text(widget.title),
-      ),
-      body: Center(
-        // Center is a layout widget. It takes a single child and positions it
-        // in the middle of the parent.
-        child: Column(
-          // Column is also a layout widget. It takes a list of children and
-          // arranges them vertically. By default, it sizes itself to fit its
-          // children horizontally, and tries to be as tall as its parent.
-          //
-          // Column has various properties to control how it sizes itself and
-          // how it positions its children. Here we use mainAxisAlignment to
-          // center the children vertically; the main axis here is the vertical
-          // axis because Columns are vertical (the cross axis would be
-          // horizontal).
-          //
-          // TRY THIS: Invoke "debug painting" (choose the "Toggle Debug Paint"
-          // action in the IDE, or press "p" in the console), to see the
-          // wireframe for each widget.
-          mainAxisAlignment: .center,
-          children: [
-            const Text('You have pushed the button this many times:'),
-            Text(
-              '$_counter',
-              style: Theme.of(context).textTheme.headlineMedium,
-            ),
-          ],
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(12.0),
+          child: Column(
+            children: [
+              // 1. Upar wala bara Display Area (number aur result dikhane ke liye)
+              Expanded(
+                flex: 2,
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 24,
+                  ),
+                  alignment: Alignment.bottomRight,
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    reverse: true,
+                    child: Text(
+                      _displayText,
+                      textAlign: TextAlign.right,
+                      style: const TextStyle(
+                        fontSize: 56,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+
+              const Divider(height: 1),
+              const SizedBox(height: 12),
+
+              // 2. Neeche Buttons ka Grid (4 columns aur sab se neeche bara '=' button)
+              Expanded(
+                flex: 3,
+                child: Column(
+                  children: [
+                    // Pehli row: 7 8 9 /
+                    Expanded(
+                      child: Row(
+                        children: [
+                          _buildButton('7'),
+                          _buildButton('8'),
+                          _buildButton('9'),
+                          _buildButton(
+                            '/',
+                            backgroundColor: operatorColor,
+                            textColor: Colors.white,
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    // Doosri row: 4 5 6 x
+                    Expanded(
+                      child: Row(
+                        children: [
+                          _buildButton('4'),
+                          _buildButton('5'),
+                          _buildButton('6'),
+                          _buildButton(
+                            'x',
+                            backgroundColor: operatorColor,
+                            textColor: Colors.white,
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    // Teesri row: 1 2 3 -
+                    Expanded(
+                      child: Row(
+                        children: [
+                          _buildButton('1'),
+                          _buildButton('2'),
+                          _buildButton('3'),
+                          _buildButton(
+                            '-',
+                            backgroundColor: operatorColor,
+                            textColor: Colors.white,
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    // Chauthi row: C 0 . +
+                    Expanded(
+                      child: Row(
+                        children: [
+                          _buildButton(
+                            'C',
+                            backgroundColor: clearColor,
+                            textColor: Colors.white,
+                          ),
+                          _buildButton('0'),
+                          _buildButton('.'),
+                          _buildButton(
+                            '+',
+                            backgroundColor: operatorColor,
+                            textColor: Colors.white,
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    // Sab se neeche wali row: Poori chaudai ka bara '=' button
+                    Expanded(
+                      child: Row(
+                        children: [
+                          _buildButton(
+                            '=',
+                            backgroundColor: operatorColor,
+                            textColor: Colors.white,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
-      ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _incrementCounter,
-        tooltip: 'Increment',
-        child: const Icon(Icons.add),
       ),
     );
   }
