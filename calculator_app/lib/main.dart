@@ -36,19 +36,153 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
   // Display par nazar aane wala text (shuru me '0' hoga)
   String _displayText = '0';
 
+  // Check karta hai ke character koi operator hai ya nahi
+  bool _isOperator(String ch) {
+    return ch == '+' || ch == '-' || ch == 'x' || ch == '/';
+  }
+
+  // Aakhri number nikalta hai taake decimal point (.) check kar sakein
+  String _getCurrentNumber() {
+    int lastOpIndex = -1;
+    for (int i = 0; i < _displayText.length; i++) {
+      if (_isOperator(_displayText[i])) {
+        lastOpIndex = i;
+      }
+    }
+    return _displayText.substring(lastOpIndex + 1);
+  }
+
+  // Result ko saaf format me dikhane ke liye (jaise 4.0 ko 4 banana)
+  String _formatResult(double value) {
+    if (value.isNaN || value.isInfinite) {
+      return 'Error';
+    }
+    String text = value.toStringAsFixed(10);
+    // Aakhir ke faltu zeros aur decimal point hatao
+    if (text.contains('.')) {
+      text = text.replaceAll(RegExp(r'0+$'), '');
+      text = text.replaceAll(RegExp(r'\.$'), '');
+    }
+    return text == '-0' ? '0' : text;
+  }
+
+  // Expression ko solve karne ka khud likha hua logic (pehle x aur /, phir + aur -)
+  String _evaluateExpression(String expression) {
+    final List<double> numbers = [];
+    final List<String> operators = [];
+
+    String currentNum = '';
+    for (int i = 0; i < expression.length; i++) {
+      final String ch = expression[i];
+      // Agar shuru me '-' ho to usay negative number ka hissa maano
+      if (ch == '-' && currentNum.isEmpty && numbers.isEmpty) {
+        currentNum += ch;
+      } else if (_isOperator(ch)) {
+        if (currentNum.isEmpty || currentNum == '-') {
+          return 'Error';
+        }
+        numbers.add(double.parse(currentNum));
+        operators.add(ch);
+        currentNum = '';
+      } else {
+        currentNum += ch;
+      }
+    }
+
+    if (currentNum.isEmpty || currentNum == '-') {
+      return 'Error';
+    }
+    numbers.add(double.parse(currentNum));
+
+    // Pehla marhala: 'x' aur '/' ko pehle solve karo
+    int i = 0;
+    while (i < operators.length) {
+      final String op = operators[i];
+      if (op == 'x' || op == '/') {
+        final double left = numbers[i];
+        final double right = numbers[i + 1];
+        if (op == '/' && right == 0) {
+          return 'Error'; // Zero se divide karne par Error
+        }
+        final double res = op == 'x' ? left * right : left / right;
+        numbers[i] = res;
+        numbers.removeAt(i + 1);
+        operators.removeAt(i);
+      } else {
+        i++;
+      }
+    }
+
+    // Doosra marhala: ab '+' aur '-' solve karo
+    double result = numbers[0];
+    for (int j = 0; j < operators.length; j++) {
+      if (operators[j] == '+') {
+        result += numbers[j + 1];
+      } else {
+        result -= numbers[j + 1];
+      }
+    }
+
+    return _formatResult(result);
+  }
+
   // Button dabane par chalne wala function
-  // Abhi sirf button ka number ya symbol display par dikhaya ja raha hai (calculation baad me hogi)
   void _onButtonPressed(String value) {
     setState(() {
       if (value == 'C') {
-        // 'C' dabane par display wapas '0' ho jayega
+        // 'C' dabane par sab clear ho kar '0' ho jayega
         _displayText = '0';
-      } else if (_displayText == '0' && value != '.') {
-        // Agar screen par sirf '0' hai to uski jagah naya button dikhao
-        _displayText = value;
+        return;
+      }
+
+      // Agar screen par 'Error' likha ho aur koi naya button dabaye
+      if (_displayText == 'Error') {
+        if (_isOperator(value) || value == '=') {
+          _displayText = '0';
+        } else if (value == '.') {
+          _displayText = '0.';
+        } else {
+          _displayText = value;
+        }
+        return;
+      }
+
+      if (value == '=') {
+        // Agar expression ke aakhir me operator hai to usay hata kar calculate karo
+        String expr = _displayText;
+        if (expr.isNotEmpty && _isOperator(expr[expr.length - 1])) {
+          expr = expr.substring(0, expr.length - 1);
+        }
+        if (expr.isNotEmpty) {
+          _displayText = _evaluateExpression(expr);
+        }
+      } else if (value == '.') {
+        // Ek number me do decimal point na lagne dein
+        final String currentNum = _getCurrentNumber();
+        if (currentNum.contains('.')) {
+          return;
+        }
+        if (_isOperator(_displayText[_displayText.length - 1])) {
+          _displayText += '0.';
+        } else {
+          _displayText += '.';
+        }
+      } else if (_isOperator(value)) {
+        // Agar pehle se aakhir me operator hai to naye operator se badal do
+        final String lastChar = _displayText[_displayText.length - 1];
+        if (_isOperator(lastChar)) {
+          _displayText =
+              _displayText.substring(0, _displayText.length - 1) + value;
+        } else {
+          _displayText += value;
+        }
       } else {
-        // Warna purane text ke aage naya number ya symbol jod do
-        _displayText += value;
+        // Number (0-9) dabane par
+        if (_displayText == '0') {
+          _displayText = value;
+        } else {
+          _displayText += value;
+        }
       }
     });
   }
